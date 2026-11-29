@@ -11,7 +11,7 @@ button.s{background:#6b7280}button.d{background:#dc2626}
 .card h3{margin:0 0 .3rem}.notes{white-space:pre-wrap;margin:.4rem 0}.bar{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
 .bar input{flex:1;margin:0}
 </style></head><body>
-<h1>App Manager</h1>
+<h1>App Manager <small id="status" style="font-size:.5em;color:#666;font-weight:normal"></small></h1>
 <form id="f">
  <input type="hidden" id="id">
  <label>Name<input id="name" required></label>
@@ -32,8 +32,32 @@ const seed=[
 ["Golf scoring application","apptetite.com/golf",""]
 ].map(([name,addr,notes],i)=>({id:"seed"+i,name,addr,notes}));
 let apps=JSON.parse(localStorage.getItem(KEY)||"null")||seed;
+let synced=false;
+const API="/apps/api";
+function setStatus(s){$("status").textContent=s}
+async function api(method,body){
+ let key=localStorage.getItem("appManager.key");
+ for(;;){
+  if(!key){key=prompt("Enter passphrase to sync your apps:");if(!key)throw new Error("no key")}
+  const r=await fetch(API,{method,headers:{"X-Key":key},body});
+  if(r.status===401){localStorage.removeItem("appManager.key");key=null;continue}
+  if(!r.ok)throw new Error(r.status);
+  localStorage.setItem("appManager.key",key);return r;
+ }
+}
+async function load(){
+ try{const d=await(await api("GET")).json();
+  if(d){apps=d;localStorage.setItem(KEY,JSON.stringify(apps));render()}
+  synced=true;setStatus("Synced");if(!d)await push();
+ }catch(e){setStatus("Offline - not synced (showing local copy)")}
+}
+async function push(){
+ if(!synced){return load()}
+ setStatus("Saving...");
+ try{await api("PUT",JSON.stringify(apps));setStatus("Saved")}catch(e){setStatus("Save failed - will retry on next change")}
+}
 const $=id=>document.getElementById(id);
-const persist=()=>localStorage.setItem(KEY,JSON.stringify(apps));
+const persist=()=>{localStorage.setItem(KEY,JSON.stringify(apps));push()};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function link(a){return /^(https?:\/\/|[\w-]+(\.[\w-]+)+(\/|$))/i.test(a)&&!/\s/.test(a)?`<a href="${/^https?:/i.test(a)?a:"https://"+a}" target="_blank" rel="noopener">${esc(a)}</a>`:esc(a)}
 function render(){
@@ -52,5 +76,6 @@ $("list").onclick=e=>{const t=e.target;
 $("exp").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(apps,null,2)],{type:"application/json"}));l.download="apps.json";l.click()};
 $("imp").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(Array.isArray(d)){apps=d;persist();render()}}catch{alert("Invalid file")}};
-render();
+render();load();
 </script></body></html>
+
