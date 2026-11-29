@@ -1,0 +1,56 @@
+﻿<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Manager</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:860px;margin:0 auto;padding:1rem;background:#f5f6f8;color:#222}
+h1{margin:.2rem 0 1rem}
+form,.card{background:#fff;border-radius:8px;padding:1rem;margin-bottom:.8rem;box-shadow:0 1px 3px #0002}
+input,textarea{width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0 .6rem;border:1px solid #bbb;border-radius:4px;font:inherit}
+button{padding:.4rem .9rem;border:0;border-radius:4px;background:#2563eb;color:#fff;cursor:pointer;margin-right:.3rem}
+button.s{background:#6b7280}button.d{background:#dc2626}
+.card h3{margin:0 0 .3rem}.notes{white-space:pre-wrap;margin:.4rem 0}.bar{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.bar input{flex:1;margin:0}
+</style></head><body>
+<h1>App Manager</h1>
+<form id="f">
+ <input type="hidden" id="id">
+ <label>Name<input id="name" required></label>
+ <label>Address (URL or location)<input id="addr"></label>
+ <label>Notes<textarea id="notes" rows="3"></textarea></label>
+ <button id="save">Add app</button><button type="button" class="s" id="cancel" hidden>Cancel</button>
+</form>
+<div class="bar"><input id="q" placeholder="Search..."><button class="s" id="exp">Export</button><button class="s" id="imp">Import</button><input type="file" id="file" accept=".json" hidden></div>
+<div id="list"></div>
+<script>
+const KEY="appManager.v1";
+const seed=[
+["Food & recipe management","apptetite.com",""],
+["Video management","Motiwink Windows client",""],
+["Gift registry","",""],
+["Subscription management","","Track all subscriptions in one place"],
+["Audit Buddy","",""],
+["Golf scoring application","apptetite.com/golf",""]
+].map(([name,addr,notes],i)=>({id:"seed"+i,name,addr,notes}));
+let apps=JSON.parse(localStorage.getItem(KEY)||"null")||seed;
+const $=id=>document.getElementById(id);
+const persist=()=>localStorage.setItem(KEY,JSON.stringify(apps));
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function link(a){return /^(https?:\/\/|[\w-]+(\.[\w-]+)+(\/|$))/i.test(a)&&!/\s/.test(a)?`<a href="${/^https?:/i.test(a)?a:"https://"+a}" target="_blank" rel="noopener">${esc(a)}</a>`:esc(a)}
+function render(){
+ const q=$("q").value.toLowerCase();
+ $("list").innerHTML=apps.filter(a=>(a.name+a.addr+a.notes).toLowerCase().includes(q)).map(a=>`<div class="card"><h3>${esc(a.name)}</h3><div>${link(a.addr)}</div><div class="notes">${esc(a.notes)}</div><button data-e="${a.id}">Edit</button><button class="d" data-d="${a.id}">Delete</button></div>`).join("")||"<p>No apps.</p>";
+}
+$("f").onsubmit=e=>{e.preventDefault();
+ const id=$("id").value,o={id:id||String(Date.now()),name:$("name").value.trim(),addr:$("addr").value.trim(),notes:$("notes").value};
+ if(id)apps=apps.map(a=>a.id===id?o:a);else apps.push(o);
+ persist();reset();render()};
+function reset(){$("f").reset();$("id").value="";$("save").textContent="Add app";$("cancel").hidden=true}
+$("cancel").onclick=reset;$("q").oninput=render;
+$("list").onclick=e=>{const t=e.target;
+ if(t.dataset.e){const a=apps.find(x=>x.id===t.dataset.e);$("id").value=a.id;$("name").value=a.name;$("addr").value=a.addr;$("notes").value=a.notes;$("save").textContent="Save changes";$("cancel").hidden=false;scrollTo(0,0)}
+ if(t.dataset.d&&confirm("Delete this app?")){apps=apps.filter(x=>x.id!==t.dataset.d);persist();render()}};
+$("exp").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(apps,null,2)],{type:"application/json"}));l.download="apps.json";l.click()};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(Array.isArray(d)){apps=d;persist();render()}}catch{alert("Invalid file")}};
+render();
+</script></body></html>

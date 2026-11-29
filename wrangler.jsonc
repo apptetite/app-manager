@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-manager",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./public" },
+  "routes": [
+    { "pattern": "apptetite.com/apps*", "zone_name": "apptetite.com" },
+    { "pattern": "www.apptetite.com/apps*", "zone_name": "apptetite.com" }
+  ]
+}
