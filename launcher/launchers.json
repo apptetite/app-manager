@@ -1,0 +1,23 @@
+{
+  "items": [
+    {"id":"adminhub","name":"Admin hub","group":"Apptetite admin","type":"url","target":"https://apptetite.com/admin","note":"All admin tiles"},
+    {"id":"ai","name":"AI history","group":"Apptetite admin","type":"url","target":"https://apptetite.com/admin/ai"},
+    {"id":"issues","name":"Issues and reports","group":"Apptetite admin","type":"url","target":"https://apptetite.com/admin/issues"},
+    {"id":"blocks","name":"BuildingBlocks","group":"Apptetite admin","type":"url","target":"https://apptetite.com/admin/blocks"},
+    {"id":"ingdb","name":"Ingredient database","group":"Apptetite admin","type":"url","target":"https://ingredients.apptetite.com/admin"},
+    {"id":"gateway","name":"AI gateway and accounts","group":"Apptetite admin","type":"url","target":"https://ai.apptetite.com/admin/"},
+    {"id":"site","name":"Website","group":"Apptetite sites","type":"url","target":"https://apptetite.com/"},
+    {"id":"webapp","name":"Web app","group":"Apptetite sites","type":"url","target":"https://apptetite.com/webapp/"},
+    {"id":"features","name":"Features","group":"Apptetite sites","type":"url","target":"https://apptetite.com/features.html"},
+    {"id":"collections","name":"Recipe collections","group":"Apptetite sites","type":"url","target":"https://apptetite.com/collections.html"},
+    {"id":"apps","name":"App list (apptetite.com/apps)","group":"Apptetite sites","type":"url","target":"https://apptetite.com/apps"},
+    {"id":"trend","name":"TrendThinker","group":"Apptetite sites","type":"url","target":"https://apptetite.com/trendthinker"},
+    {"id":"golf","name":"Golf scoring engine","group":"Apptetite sites","type":"url","target":"https://apptetite.com/golf"},
+    {"id":"appmgr","name":"App Manager (repos)","group":"This computer","type":"url","target":"http://localhost:4173/","startWith":"C:\\Users\\daved\\app-manager\\local\\serve.cmd","note":"Starts its server first if needed"},
+    {"id":"release","name":"Release status page","group":"This computer","type":"app","target":"C:\\Users\\daved\\Apptetite\\app\\build\\release\\status.html"},
+    {"id":"studio","name":"Android Studio","group":"This computer","type":"app","target":"C:\\Program Files\\Android\\Android Studio\\bin\\studio64.exe"},
+    {"id":"vscode","name":"VS Code","group":"This computer","type":"app","target":"C:\\Users\\daved\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe"},
+    {"id":"cloudflare","name":"Cloudflare","group":"Services","type":"url","target":"https://dash.cloudflare.com/"},
+    {"id":"github","name":"GitHub (apptetite)","group":"Services","type":"url","target":"https://github.com/apptetite"}
+  ]
+}

@@ -13,3 +13,7 @@ Deploy: `npx wrangler deploy` -> https://apptetite.com/apps
 - Nothing under `local/` is published: `wrangler deploy` only uploads `public/`. The existing /apps page is unchanged.
 - Optional machine settings go in `local/config.json` (see `local/config.example.json`). Set `AM_BASE` to scan a folder other than your home folder.
 - Needs Node 18+ and git; uses `gh auth git-credential` for fetch/pull/push/clone when `gh` is installed.
+
+## Launcher (desktop shortcut dashboard, not deployed)
+
+`launcher.cmd` opens http://localhost:4174, a page of shortcuts to websites, programs and files, and starts its hidden local server (127.0.0.1 only) if it is not running. Type to filter and press Enter to open the first match; **+ Add** / **Edit** manage items, stored in `launcher/launchers.json`. A website item can have a *start-with* program: if the site is not answering, that program is started first (e.g. App Manager uses `local/serve.cmd`). **Quit server** stops it. Make a desktop shortcut to `launcher.cmd` (set it to run minimized).

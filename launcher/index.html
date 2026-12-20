@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Launcher</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2030;--muted:#606a7d;--line:#e6e9f0;--blue:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1c1f27;--ink:#eef0f5;--muted:#a2abbd;--line:#2c313d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+.bar{display:flex;gap:8px;margin-bottom:6px}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+#q{flex:1;font-size:17px}
+button{padding:8px 12px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer;font:inherit}button.s{background:#6b7280}
+h2{margin:22px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.t{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+.t:hover,.t.first{border-color:var(--blue)}.t b{display:block;padding-right:18px}.t small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t i{position:absolute;top:6px;right:8px;font-style:normal;color:var(--muted);display:none}.edit .t i{display:block}
+.hint{color:var(--muted);font-size:13px;margin:0 0 4px}
+#form{display:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;gap:8px;flex-wrap:wrap}#form.on{display:flex}
+#form input,#form select{flex:1 1 200px}#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#1c2030;color:#fff;padding:8px 14px;border-radius:8px;display:none}
+</style></head><body><main>
+<div class="bar"><input id="q" placeholder="Type to filter, Enter opens the first match" autofocus autocomplete="off">
+<button class="s" id="add">+ Add</button><button class="s" id="ed">Edit</button><button class="s" id="quit" title="Stop the launcher's local server">Quit server</button></div>
+<p class="hint">Websites open in your browser; programs and files open with Windows. Items with a local server start it first.</p>
+<div id="form"><input id="fn" placeholder="Name"><input id="fg" placeholder="Group" list="gl"><datalist id="gl"></datalist>
+<input id="ft" placeholder="https://… or C:\path\program.exe or file"><input id="fa" placeholder="Arguments (programs only, optional)">
+<input id="fs" placeholder="Start-with program if a local site (optional)"><button id="save">Save</button></div>
+<div id="list"></div><div id="toast"></div>
+</main><script>
+let items=[],editing=false,shown=[];const $=s=>document.querySelector(s);
+const post=(p,b)=>fetch(p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b||{})}).then(r=>r.json());
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2500)};
+async function init(){items=(await (await fetch("/api/items")).json()).items;render()}
+function render(){const q=$("#q").value.toLowerCase();shown=items.filter(i=>(i.name+" "+i.group+" "+i.target).toLowerCase().includes(q));
+ const groups={};shown.forEach(i=>(groups[i.group]??=[]).push(i));
+ $("#list").className=editing?"edit":"";$("#gl").innerHTML=[...new Set(items.map(i=>i.group))].map(g=>`<option value="${esc(g)}">`).join("");
+ $("#list").innerHTML=Object.entries(groups).map(([g,a])=>`<h2>${esc(g)}</h2><div class="grid">${a.map(i=>`<div class="t${i===shown[0]?" first":""}" data-id="${i.id}"><b>${esc(i.name)}</b><small>${esc(i.note||i.target)}</small><i data-del="${i.id}" title="Delete">✕</i></div>`).join("")}</div>`).join("")||"<p class=hint>No match.</p>"}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function go(it){if(!it)return;if(it.type==="url"&&!it.startWith){window.open(it.target,"_blank","noopener");return}
+ toast(it.startWith?"Starting, then opening…":"Opening…");const r=await post("/api/launch",{id:it.id});if(r.error)toast(r.error)}
+$("#q").oninput=render;$("#q").onkeydown=e=>{if(e.key==="Enter")go(shown[0])};
+$("#list").onclick=async e=>{const d=e.target.dataset.del;if(d){items=items.filter(i=>i.id!==d);await post("/api/save",{items});render();return}
+ const t=e.target.closest(".t");if(t)go(items.find(i=>i.id===t.dataset.id))};
+$("#add").onclick=()=>$("#form").classList.toggle("on");$("#ed").onclick=()=>{editing=!editing;render()};
+$("#save").onclick=async()=>{const url=/^https?:\/\//i.test($("#ft").value.trim());
+ items.push({id:"u"+Date.now(),name:$("#fn").value.trim(),group:$("#fg").value.trim()||"Other",type:url?"url":"app",target:$("#ft").value.trim().replace(/^"|"$/g,""),args:$("#fa").value.trim()||undefined,startWith:$("#fs").value.trim()||undefined});
+ const r=await post("/api/save",{items});if(r.ok){["fn","ft","fa","fs"].forEach(i=>$("#"+i).value="");$("#form").classList.remove("on");render()}else toast(r.error)};
+$("#quit").onclick=async()=>{await post("/api/quit");document.body.innerHTML="<main><p>Launcher server stopped. Use the desktop shortcut to start it again.</p></main>"};
+init();
+</script></body></html>
