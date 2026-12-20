@@ -1,0 +1,1 @@
+{ "name": "app-manager", "private": true, "type": "module", "scripts": { "local": "node local/server.mjs" } }

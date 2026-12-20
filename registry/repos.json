@@ -1,0 +1,29 @@
+{
+  "note": "Repos managed by the local App Manager dashboard. dir is relative to the home folder.",
+  "repos": [
+    {
+      "id": "app-manager",
+      "name": "app-manager",
+      "remote": "https://github.com/apptetite/app-manager.git",
+      "notes": ""
+    },
+    {
+      "id": "apptetite-blocks",
+      "name": "apptetite-blocks",
+      "remote": "https://github.com/apptetite/apptetite-blocks.git",
+      "notes": ""
+    },
+    {
+      "id": "apptetite-site",
+      "name": "apptetite-site",
+      "remote": "https://github.com/apptetite/apptetite-site.git",
+      "notes": ""
+    },
+    {
+      "id": "Apptetite/app",
+      "name": "apptetite-app",
+      "remote": "https://github.com/apptetite/apptetite-app.git",
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>App Manager: repos</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1c2030;--muted:#606a7d;--line:#e6e9f0;--blue:#2563eb;--red:#dc2626;--green:#15803d;--amber:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1c1f27;--ink:#eef0f5;--muted:#a2abbd;--line:#2c313d;--green:#4ade80;--amber:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0;font-size:26px}.sub{color:var(--muted);margin:4px 0 16px}.sub a{color:var(--blue)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.bar input{flex:1;min-width:160px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+button{padding:6px 12px;border:0;border-radius:6px;background:var(--blue);color:#fff;cursor:pointer;font:inherit}button.s{background:#6b7280}button:disabled{opacity:.5;cursor:wait}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.top b{font-size:17px}
+.dir{color:var(--muted);font-size:13px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.last{color:var(--muted);font-size:13px;margin-bottom:6px}.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.notes{font-size:13px;color:var(--muted);cursor:pointer;margin-top:6px}
+#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:90vw;background:#111;color:#fff;padding:10px 14px;border-radius:8px;white-space:pre-wrap;display:none;font-size:13px}
+a{color:var(--blue)}
+</style></head><body><main>
+<h1>App Manager <span style="color:var(--muted);font-weight:400">repos</span></h1>
+<p class="sub" id="sub">Loading…</p>
+<div class="bar"><input id="q" placeholder="Search repos…"><button class="s" id="fa">Fetch all</button><button class="s" id="rf">Refresh</button><button id="sv">Save registry to GitHub</button></div>
+<div id="list"></div><div id="msg"></div>
+<script>
+const $=id=>document.getElementById(id);let data={repos:[]};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){const m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display="none",6000)}
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"X-AM":"1","content-type":"application/json"},body:JSON.stringify(body||{})});return r.json()}
+function ago(d){if(!d)return"";const s=(Date.now()-new Date(d))/1000;for(const[n,u]of[[31536000,"y"],[2592000,"mo"],[86400,"d"],[3600,"h"],[60,"m"]])if(s>=n)return Math.floor(s/n)+u+" ago";return"just now"}
+function render(){
+ const q=$("q").value.toLowerCase();
+ $("sub").innerHTML=`${esc(data.machine||"")} · repos under <code>${esc(data.base||"")}</code> · ${data.repos.length} total · <a href="https://apptetite.com/admin">apptetite admin</a>${data.ghAuth?"":" · <span class='warn'>gh not found: using default git credentials</span>"}`;
+ $("list").innerHTML=data.repos.filter(r=>(r.id+r.name+r.notes+r.remote).toLowerCase().includes(q)).map(r=>{
+  const c=[];
+  if(!r.present)c.push('<span class="chip warn">not on this computer</span>');
+  else{
+   c.push(`<span class="chip">${esc(r.branch||"?")}</span>`);
+   c.push(r.dirty?`<span class="chip warn">${r.dirty} uncommitted</span>`:'<span class="chip ok">clean</span>');
+   if(!r.upstream)c.push('<span class="chip warn">no upstream</span>');
+   if(r.ahead)c.push(`<span class="chip warn">↑${r.ahead} to push</span>`);
+   if(r.behind)c.push(`<span class="chip warn">↓${r.behind} to pull</span>`);
+   if(r.upstream&&!r.ahead&&!r.behind)c.push('<span class="chip ok">in sync</span>');
+   if(!r.remote)c.push('<span class="chip bad">no remote</span>');
+  }
+  if(!r.inRegistry)c.push('<span class="chip warn">not in registry yet</span>');
+  const b=(a,l,on=true)=>on?`<button data-a="${a}" data-id="${esc(r.id)}">${l}</button>`:"";
+  return `<div class="card"><div class="top"><b>${esc(r.name)}</b><span class="dir">${esc(r.id)}</span></div>
+  <div class="chips">${c.join("")}</div>
+  ${r.last?`<div class="last">${esc(r.last.subject)} · ${ago(r.last.date)}</div>`:""}
+  <div class="acts">${b("clone","Clone",!r.present&&r.remote)}${b("fetch","Fetch",r.present&&r.remote)}${b("pull","Pull",r.present&&r.behind>0&&!r.ahead)}${b("push","Push",r.present&&(r.ahead>0||!r.upstream)&&r.remote)}${r.web?`<a href="${esc(r.web)}" target="_blank" rel="noopener">GitHub ↗</a>`:""}</div>
+  <div class="notes" data-n="${esc(r.id)}">${r.notes?esc(r.notes):"+ add a note"}</div></div>`}).join("")||"<p>No repos found.</p>";
+}
+async function load(){try{data=await(await fetch("/api/repos")).json();render()}catch{$("sub").textContent="Can't reach the local server. Start it with start.cmd."}}
+$("list").onclick=async e=>{const t=e.target;
+ if(t.dataset.a){t.disabled=true;const r=await post("/api/action",{id:t.dataset.id,action:t.dataset.a});toast(r.message);await load()}
+ else if(t.dataset.n){const cur=data.repos.find(x=>x.id===t.dataset.n);const v=prompt("Note for "+cur.name,cur.notes||"");if(v!==null){const r=await post("/api/registry/notes",{id:cur.id,notes:v});toast(r.message||r.error);load()}}};
+$("fa").onclick=async()=>{$("fa").disabled=true;toast("Fetching…");const r=await post("/api/fetch-all");toast(r.message);$("fa").disabled=false;load()};
+$("rf").onclick=load;$("q").oninput=render;
+$("sv").onclick=async()=>{$("sv").disabled=true;toast("Saving registry…");const r=await post("/api/registry/save");toast(r.message);$("sv").disabled=false;load()};
+load();
+</script></main></body></html>
